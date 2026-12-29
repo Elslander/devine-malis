@@ -1,8 +1,4 @@
-# M.A.L.I.S.
-
-_Maybe A Little Intelligent System_
-
----
+# M.A.L.I.S. <span style="font-size: 16px; font-weight: 400;">Maybe A Little Intelligent System</span>
 
 Contents:
 
