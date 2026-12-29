@@ -1,0 +1,23 @@
+# M.A.L.I.S.
+
+_Maybe A Little Intelligent System_
+
+---
+
+Contents:
+
+1. [Introduction](#introduction)
+2. [Technical breakdown]()
+3. [Setup guide]()
+
+External links:
+
+1. [Demo 1]()
+1. [Demo 2]()
+1. [MALIS project]()
+
+## Introduction
+
+I first got interested in technology when I watched the Ironman movies as a kid. Seeing the character building cool gadgets and robots was incredible.  
+This is also where my first image of AI comes from, Ironman's JARVIS. An AI assistant that can help you with everyday things, working on projects and control other devices.  
+JARVIS was the inspiration for my Devine Passion Project, MALIS.
