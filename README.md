@@ -1,4 +1,4 @@
-# M.A.L.I.S. <sub><sup>Maybe A Little Intelligent System</sup></sub>
+![malis title banner](./assets/malis-banner.png)
 
 Contents:
 
