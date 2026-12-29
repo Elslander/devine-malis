@@ -1,4 +1,4 @@
-# M.A.L.I.S. <span style="font-size: 16px; font-weight: 400;">Maybe A Little Intelligent System</span>
+# M.A.L.I.S. <sub><sup>Maybe A Little Intelligent System</sup></sub>
 
 Contents:
 
