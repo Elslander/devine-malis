@@ -22,3 +22,4 @@ JARVIS was the inspiration for my Devine Passion Project, MALIS.
 
 ### The model
 
+The model everything runs on is `qwen3.5:4b`.
