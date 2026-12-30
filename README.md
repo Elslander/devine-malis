@@ -17,3 +17,8 @@ External links:
 I first got interested in technology when I watched the Ironman movies as a kid. Seeing the character building cool gadgets and robots was incredible.  
 This is also where my first image of AI comes from, Ironman's JARVIS. An AI assistant that can help you with everyday things, working on projects and control other devices.  
 JARVIS was the inspiration for my Devine Passion Project, MALIS.
+
+## Technical breakdown
+
+### The model
+
