@@ -11,15 +11,67 @@ fn load_voice() -> OfflineTts {
     return OfflineTts::create(&config).expect("could not loade voice");
 }
 
-#[tauri::command]
-async fn ask_malis(message: String, tts: tauri::State<'_, Arc<OfflineTts>>) -> Result<String, String> {
-    println!("i was invoked");
+async fn web_search(query: &str) -> Result<String, String> {
+    println!("{}", query);
 
+    let api_key = std::env::var("TAVILY_API").map_err(|e| e.to_string())?;
+
+    let body = serde_json::json!({
+        "query": query,
+        "max_results": 3,
+    });
+
+    let response = reqwest::Client::new()
+        .post("https://api.tavily.com/search")
+        .bearer_auth(api_key)
+        .json(&body)
+        .send()
+        .await
+        .map_err(|e| e.to_string())?;
+
+    let data: serde_json::Value = response.json().await.map_err(|e| e.to_string())?;
+
+    println!("{:#?}", data);
+
+    let results = data["results"].as_array().cloned().unwrap_or_default();
+
+    let mut text = String::new();
+
+    for item in results {
+        let title = item["title"].as_str().unwrap_or("");
+        let url = item["url"].as_str().unwrap_or("");
+        let content = item["content"].as_str().unwrap_or("");
+
+        text.push_str(&format!("Title: {}\nURL: {}\nContent: {}\n", title, url, content));
+    }
+
+    Ok(text)
+    // return "it is 1000 degrees in poperinge and it is pouring apple juice".to_string();
+}
+
+async fn call_model(messages: &Vec<serde_json::Value>) -> Result<serde_json::Value, String> {
     let interaction = serde_json::json!({
-        "model": "malis-9b",
-        "messages": [{"role": "user", "content": message}],
+        "model": "malis-4b",
+        "messages": messages,
         "stream": false,
-        "think": false
+        "think": false,
+        "tools": [{
+            "type": "function",
+            "function": {
+                "name": "web_search",
+                "description": "Search the internet for current information, such as news, weather or prices. Use this whenever the answer could have changed recently.",
+                "parameters": {
+                    "type": "object",
+                    "required": ["query"],
+                    "properties": {
+                        "query": {
+                            "type": "string",
+                            "description": "search term",
+                        },
+                    },
+                },
+            }
+        }],
     });
 
     let response = reqwest::Client::new()
@@ -33,7 +85,49 @@ async fn ask_malis(message: String, tts: tauri::State<'_, Arc<OfflineTts>>) -> R
 
     println!("{:#?}", data);
 
-    let return_message = data["message"]["content"].as_str().unwrap_or("No answer").to_string();
+    return Ok(data);
+}
+
+#[tauri::command]
+async fn ask_malis(message: String, tts: tauri::State<'_, Arc<OfflineTts>>) -> Result<String, String> {
+    println!("processing");
+
+    let mut messages = vec![
+        serde_json::json!({"role": "user", "content": message})
+    ];
+
+    let mut return_message = String::from("No answer");
+
+    for _ in 0..5 {
+        let data = call_model(&messages).await?;
+
+        let reply = data["message"].clone();
+
+        let calls = reply["tool_calls"].as_array().cloned().unwrap_or_default();
+
+        if calls.is_empty() {
+            return_message = reply["content"].as_str().unwrap_or("No answer").to_string();
+            break;
+        } else {
+            messages.push(reply);
+
+            for call in calls {
+                let call_name = call["function"]["name"].as_str().unwrap_or("");
+                let call_query = call["function"]["arguments"]["query"].as_str().unwrap_or("");
+
+                let result = match call_name {
+                    "web_search" => web_search(call_query).await.unwrap_or_else(|e| format!("Search failed: {}", e)),
+                    _ => "Unknown tool".to_string(),
+                };
+
+                messages.push(serde_json::json!({
+                    "role": "tool",
+                    "tool_name": call_name,
+                    "content": result,
+                }));
+            }
+        }
+    }
 
     let return_message_copy = return_message.clone();
     let tts_copy = tts.inner().clone();
@@ -58,6 +152,7 @@ fn speak_text (text: String, tts: Arc<OfflineTts>) {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    dotenvy::dotenv().ok();
     let tts = Arc::new(load_voice());
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
