@@ -11,10 +11,42 @@ fn load_voice() -> OfflineTts {
     return OfflineTts::create(&config).expect("could not loade voice");
 }
 
-fn web_search(query: &str) -> String {
+async fn web_search(query: &str) -> Result<String, String> {
     println!("{}", query);
 
-    return "it is 1000 degrees in poperinge and it is pouring apple juice".to_string();
+    let api_key = std::env::var("TAVILY_API").map_err(|e| e.to_string())?;
+
+    let body = serde_json::json!({
+        "query": query,
+        "max_results": 3,
+    });
+
+    let response = reqwest::Client::new()
+        .post("https://api.tavily.com/search")
+        .bearer_auth(api_key)
+        .json(&body)
+        .send()
+        .await
+        .map_err(|e| e.to_string())?;
+
+    let data: serde_json::Value = response.json().await.map_err(|e| e.to_string())?;
+
+    println!("{:#?}", data);
+
+    let results = data["results"].as_array().cloned().unwrap_or_default();
+
+    let mut text = String::new();
+
+    for item in results {
+        let title = item["title"].as_str().unwrap_or("");
+        let url = item["url"].as_str().unwrap_or("");
+        let content = item["content"].as_str().unwrap_or("");
+
+        text.push_str(&format!("Title: {}\nURL: {}\nContent: {}\n", title, url, content));
+    }
+
+    Ok(text)
+    // return "it is 1000 degrees in poperinge and it is pouring apple juice".to_string();
 }
 
 async fn call_model(messages: &Vec<serde_json::Value>) -> Result<serde_json::Value, String> {
@@ -84,7 +116,7 @@ async fn ask_malis(message: String, tts: tauri::State<'_, Arc<OfflineTts>>) -> R
                 let call_query = call["function"]["arguments"]["query"].as_str().unwrap_or("");
 
                 let result = match call_name {
-                    "web_search" => web_search(call_query),
+                    "web_search" => web_search(call_query).await.unwrap_or_else(|e| format!("Search failed: {}", e)),
                     _ => "Unknown tool".to_string(),
                 };
 
@@ -120,6 +152,7 @@ fn speak_text (text: String, tts: Arc<OfflineTts>) {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    dotenvy::dotenv().ok();
     let tts = Arc::new(load_voice());
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())

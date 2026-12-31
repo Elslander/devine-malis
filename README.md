@@ -23,3 +23,9 @@ JARVIS was the inspiration for my Devine Passion Project, MALIS.
 ### The model
 
 The model everything runs on is `qwen3.5:4b`.
+
+### The voice
+
+Since the voice consists of a number of large files I am excluding it from the repository. The link to the exact voice and the instructions to setting it up you can find here.
+
+You can download the voice by clicking on this [link](https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/vits-piper-en_GB-alba-medium.tar.bz2).
