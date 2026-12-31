@@ -10,7 +10,7 @@ async fn ask_malis(message: String) -> Result<String, String> {
     println!("i was invoked");
 
     let interaction = serde_json::json!({
-        "model": "malis",
+        "model": "malis-4b",
         "messages": [{"role": "user", "content": message}],
         "stream": false,
         "think": false
